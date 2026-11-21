@@ -44,8 +44,16 @@ the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
   installed 2026-11-21, writes succeed on all 4 receivers; lights not yet
   confirmed by eye. Lights are re-sent every 20 s (may keep pads awake: untested).
 
+- Hold Home on a pad with no game running opens the launcher (pad-quit.py).
+  Pads re-pair to the same slot, and the user says the lights work great.
+- Underscan, 2026-11-21: the display reports as a MacroSilicon HDMI converter
+  (no Just Scan option likely). Added KMS margins to `/boot/firmware/cmdline.txt`:
+  `video=HDMI-A-1:1280x720@60,margin_left=32,margin_right=32,margin_top=24,margin_bottom=24`
+  (backup `cmdline.txt.bak-20261121`). To be tuned with a test pattern after
+  the reboot; check games still stretch correctly with no tearing.
+
 ### Next
-1. Pad dropouts: spread receivers out on USB extension leads, away from the
+1. Pad dropouts (waiting: no USB extension leads yet): spread receivers out on USB extension leads, away from the
    Pi's blue USB 3 ports and the router; fresh batteries; then a padmon
    test with 2 to 4 people pressing at once.
 2. Launcher (handover step 8), adapted from `~/pi-console`: pad setup screen
