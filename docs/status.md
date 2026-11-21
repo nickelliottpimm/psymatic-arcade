@@ -28,12 +28,25 @@ the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
   had intermittent dropouts (likely signal or battery). 52.5 to 57.4 C over
   5 min, no throttling.
 
+- MK64 first run on the Pi, 2026-11-21 (`tools/pi/run-mk.sh`, with
+  `LUS_ONE_PAD_PER_PORT=1`): looked great, correct stretch, 1P and 4P played.
+  No way to quit from the pads (closed with pkill).
+- Pad dropouts in multiplayer (PD and MK64), seemingly when another pad is in
+  use at the same time. The kernel log shows no USB disconnects: all 4
+  receivers stay enumerated (all on one external hub, `1-1.2.1` to `1-1.2.4`),
+  so the loss is on the radio link between pad and receiver.
+
 ### Next
-1. First run of MK64 with the 4:3 stretch CVars and 4 pads.
-2. Play PD with pads properly (menus, Z/R/C-buttons, 4 people).
-3. GoldenEye X (skipped for now by the user): needs the GE-X 6a mod files (`GE-X_6a_01-19-25/`) copied
+1. Pad dropouts: spread receivers out on USB extension leads, away from the
+   Pi's blue USB 3 ports and the router; fresh batteries; then a padmon
+   test with 2 to 4 people pressing at once.
+2. Launcher (handover step 8), adapted from `~/pi-console`: pad setup screen
+   that locks pads to players for the session, game list, quit-game combo
+   on the pads (Home or Select).
+3. Play PD with pads properly (menus, Z/R/C-buttons, 4 people).
+4. GoldenEye X (skipped for now by the user): needs the GE-X 6a mod files (`GE-X_6a_01-19-25/`) copied
    from the Mac to the Pi. Build Dab's Mod the same way.
-4. Later: pad sleep and re-pair order, keeping pads awake, underscan,
+5. Later: pad sleep and re-pair order, keeping pads awake, underscan,
    pi-console launcher for the native ports.
 
 

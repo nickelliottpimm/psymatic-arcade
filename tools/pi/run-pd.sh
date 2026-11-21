@@ -5,8 +5,7 @@
 set -u
 HERE="$(dirname "$(readlink -f "$0")")"
 REPO="$(readlink -f "$HERE/../..")"
-. "$HERE/pad-env.sh"
-export DISPLAY="${DISPLAY:-:0}"
+. "$HERE/game-env.sh"
 
 LOGDIR="$HOME/arcade-logs"; mkdir -p "$LOGDIR"
 LOG="$LOGDIR/pd-$(date +%Y%m%d-%H%M%S).log"
