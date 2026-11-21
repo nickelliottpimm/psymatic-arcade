@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Hold Home on any N64 pad for HOLD_SECONDS to close the running game.
+With no game running, holding Home opens the launcher (launcher/arcade.py)
+instead, so the arcade can be reached from the desktop with only a pad.
 
 Runs in the background (systemd user service pad-quit.service). Reads the pads'
 /dev/input event devices directly, alongside the game, so it still works when a
@@ -16,6 +18,9 @@ HOLD_SECONDS = 2.0
 GAMES = ["pd.arm64", "Spaghettify"]  # process names of the native ports
 FMT = "llHHi"
 SZ = struct.calcsize(FMT)
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LAUNCHER = os.path.join(REPO, "launcher", "arcade.py")
+LAUNCHER_LOG = os.path.expanduser("~/arcade-logs/launcher.log")
 PAD_GLOB = "/dev/input/by-path/*-usb-0:*-event-joystick"
 SKIP_SLOTS = {"1.3"}  # wireless keyboard receiver
 
@@ -55,10 +60,37 @@ def running_games():
     return pids
 
 
+def desktop_env():
+    """The service may start before the desktop, so read the display vars now."""
+    env = dict(os.environ)
+    r = subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True, text=True)
+    for line in r.stdout.splitlines():
+        k, _, v = line.partition("=")
+        if k in ("WAYLAND_DISPLAY", "DISPLAY", "XDG_RUNTIME_DIR", "XDG_SESSION_TYPE"):
+            env[k] = v
+    env.setdefault("WAYLAND_DISPLAY", "wayland-0")
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    return env
+
+
+def open_launcher(slot):
+    r = subprocess.run(["pgrep", "-f", "-u", str(os.getuid()), r"^\S*python3?\S* \S*launcher/arcade\.py"],
+                       capture_output=True)
+    if r.returncode == 0:
+        log(f"Home held on slot {slot}: launcher already open")
+        return
+    log(f"Home held on slot {slot}: opening launcher")
+    os.makedirs(os.path.dirname(LAUNCHER_LOG), exist_ok=True)
+    with open(LAUNCHER_LOG, "a") as out:
+        subprocess.Popen([sys.executable, LAUNCHER], env=desktop_env(), cwd=REPO,
+                         stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                         start_new_session=True)
+
+
 def quit_games(slot):
     pids = running_games()
     if not pids:
-        log(f"Home held on slot {slot}: no game running")
+        open_launcher(slot)
         return
     log(f"Home held on slot {slot}: closing {pids}")
     for pid in pids:
