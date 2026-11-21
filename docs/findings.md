@@ -614,3 +614,12 @@ Releases (step 2), partly checked:
   connect. Remote shell still works. Decision (user, 2026-11-21): switch to
   labwc (`raspi-config nonint do_wayland W2`). The xcompmgr and xrandr
   findings above are for X11; PD must be re-tested under labwc.
+
+### Perfect Dark under labwc (2026-11-21)
+- Native Wayland (`SDL_VIDEODRIVER=wayland`, `tools/pi/game-env.sh`): correct
+  4:3 stretch, no tearing, FPS fine in 1P and 4P. No compositor workaround
+  needed (xcompmgr is X11 only).
+- A Pi Connect screen-sharing session (wayvnc) visibly lowers game FPS. Close
+  it before playing; the remote shell is fine.
+- One of 4 pads dropped out now and then; the other 3 were solid. Suspect
+  receiver signal or battery, not software.

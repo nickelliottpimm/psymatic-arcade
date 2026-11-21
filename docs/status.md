@@ -22,10 +22,14 @@ the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
 - Desktop switched from X11 (`rpd-x`) to Wayland (labwc) so Pi Connect screen
   sharing works.
 
+- PD re-tested under labwc (Wayland), 2026-11-21: correct stretch, no tearing,
+  FPS fine, 4-player worked, all 4 pads connected. FPS drops while a Pi
+  Connect screen-sharing session is open: stop sharing before playing. One pad
+  had intermittent dropouts (likely signal or battery). 52.5 to 57.4 C over
+  5 min, no throttling.
+
 ### Next
-1. Under labwc: re-test PD (picture, tearing, FPS), then first run of MK64
-   with the 4:3 stretch CVars and 4 pads. `run-pd.sh` still pauses xcompmgr,
-   which is harmless when it is not running.
+1. First run of MK64 with the 4:3 stretch CVars and 4 pads.
 2. Play PD with pads properly (menus, Z/R/C-buttons, 4 people).
 3. GoldenEye X (skipped for now by the user): needs the GE-X 6a mod files (`GE-X_6a_01-19-25/`) copied
    from the Mac to the Pi. Build Dab's Mod the same way.
