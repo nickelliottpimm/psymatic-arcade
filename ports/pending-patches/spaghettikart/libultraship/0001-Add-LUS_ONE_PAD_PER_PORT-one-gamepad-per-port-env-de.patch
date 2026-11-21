@@ -1,0 +1,89 @@
+From dea83cb4e54a5cb6bf80eb40c9387c653fc9fd6e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 21 Nov 2026 15:43:22 +1100
+Subject: [PATCH] Add LUS_ONE_PAD_PER_PORT: one gamepad per port (env, default
+ off)
+
+With LUS_ONE_PAD_PER_PORT=1, the Nth gamepad in SDL device order drives
+port N only (a 5th or later pad is ignored), and ports 2-4 with no saved
+config get the default gamepad bindings. Without it, every gamepad
+drives port 1 and only port 1 gets defaults, as before. Needed for 3-4
+player local play without reassigning pads by hand each launch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../controller/controldeck/ControlDeck.cpp    | 12 +++++++++++
+ .../ConnectedPhysicalDeviceManager.cpp        | 20 +++++++++++++++++++
+ 2 files changed, 32 insertions(+)
+
+diff --git a/src/ship/controller/controldeck/ControlDeck.cpp b/src/ship/controller/controldeck/ControlDeck.cpp
+index b5298b84..9badd2c3 100644
+--- a/src/ship/controller/controldeck/ControlDeck.cpp
++++ b/src/ship/controller/controldeck/ControlDeck.cpp
+@@ -5,6 +5,7 @@
+ #include "ship/utils/StringHelper.h"
+ #include "ship/config/ConsoleVariable.h"
+ #include <imgui.h>
++#include <SDL2/SDL.h>
+ #include "ship/controller/controldevice/controller/mapping/mouse/WheelHandler.h"
+ 
+ namespace Ship {
+@@ -38,6 +39,17 @@ void ControlDeck::Init(uint8_t* controllerBits) {
+         mPorts[0]->GetConnectedController()->AddDefaultMappings(PhysicalDeviceType::Mouse);
+         mPorts[0]->GetConnectedController()->AddDefaultMappings(PhysicalDeviceType::SDLGamepad);
+     }
++
++    // Opt-in (default off), pairs with ConnectedPhysicalDeviceManager: with LUS_ONE_PAD_PER_PORT=1
++    // each pad drives its own port, so ports 2-4 also need default gamepad bindings.
++    const char* onePadPerPortEnv = SDL_getenv("LUS_ONE_PAD_PER_PORT");
++    if (onePadPerPortEnv != nullptr && onePadPerPortEnv[0] == '1') {
++        for (size_t i = 1; i < mPorts.size(); i++) {
++            if (!mPorts[i]->GetConnectedController()->HasConfig()) {
++                mPorts[i]->GetConnectedController()->AddDefaultMappings(PhysicalDeviceType::SDLGamepad);
++            }
++        }
++    }
+ }
+ 
+ bool ControlDeck::ProcessKeyboardEvent(KbEventType eventType, KbScancode scancode) {
+diff --git a/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp b/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
+index 7f0397e2..765abc43 100644
+--- a/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
++++ b/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
+@@ -54,6 +54,12 @@ void ConnectedPhysicalDeviceManager::RefreshConnectedSDLGamepads() {
+     mConnectedSDLGamepadNames.clear();
+     static SDL_JoystickGUID sZeroGuid;
+ 
++    // Opt-in (default off): env LUS_ONE_PAD_PER_PORT=1 gives each gamepad its own port
++    // instead of every gamepad driving port 1.
++    const char* onePadPerPortEnv = SDL_getenv("LUS_ONE_PAD_PER_PORT");
++    const bool onePadPerPort = onePadPerPortEnv != nullptr && onePadPerPortEnv[0] == '1';
++    uint8_t gamepadOrdinal = 0;
++
+     for (int32_t i = 0; i < SDL_NumJoysticks(); i++) {
+ 
+         SDL_JoystickGUID deviceGUID = SDL_JoystickGetDeviceGUID(i);
+@@ -100,6 +106,20 @@ void ConnectedPhysicalDeviceManager::RefreshConnectedSDLGamepads() {
+         mConnectedSDLGamepads[instanceId] = gamepad;
+         mConnectedSDLGamepadNames[instanceId] = gamepadName;
+ 
++        if (onePadPerPort) {
++            // Nth gamepad in SDL device order drives port N only; a 5th or later pad is
++            // ignored on all ports. Clear old entries first: the order can change on reconnect.
++            for (uint8_t port = 0; port < 4; port++) {
++                if (port == gamepadOrdinal) {
++                    mIgnoredInstanceIds[port].erase(instanceId);
++                } else {
++                    mIgnoredInstanceIds[port].insert(instanceId);
++                }
++            }
++            gamepadOrdinal++;
++            continue;
++        }
++
+         for (uint8_t port = 1; port < 4; port++) {
+             mIgnoredInstanceIds[port].insert(instanceId);
+         }
+-- 
+2.47.3
+

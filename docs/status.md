@@ -36,6 +36,14 @@ the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
   receivers stay enumerated (all on one external hub, `1-1.2.1` to `1-1.2.4`),
   so the loss is on the radio link between pad and receiver.
 
+- Launcher (`launcher/arcade.py`, games in `launcher/games.toml`): player
+  setup screen (press A to join; pads locked to players by receiver USB slot,
+  saved in `~/.local/state/psymatic-arcade/pads.json`), game menu, passes the
+  order to the games via `SDL_JOYSTICK_DEVICE`. Launched MK64 from it; Home
+  hold quits back. Player lights: udev rule `tools/pi/udev/70-psymatic-pads.rules`
+  installed 2026-11-21, writes succeed on all 4 receivers; lights not yet
+  confirmed by eye. Lights are re-sent every 20 s (may keep pads awake: untested).
+
 ### Next
 1. Pad dropouts: spread receivers out on USB extension leads, away from the
    Pi's blue USB 3 ports and the router; fresh batteries; then a padmon

@@ -1,0 +1,4 @@
+# Psymatic Arcade: let the input group (the launcher) set the player lights on the
+# 0e6f:1113 N64 clone pads. Install: sudo cp to /etc/udev/rules.d/ then
+# sudo udevadm control --reload && sudo udevadm trigger -s hidraw
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0e6f", ATTRS{idProduct}=="1113", GROUP="input", MODE="0660"

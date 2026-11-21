@@ -1,0 +1,8 @@
+# Games in the launcher menu, in order. `run` is relative to the repo root.
+[[games]]
+name = "Mario Kart 64"
+run = "tools/pi/run-mk.sh"
+
+[[games]]
+name = "Perfect Dark"
+run = "tools/pi/run-pd.sh"
