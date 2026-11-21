@@ -1,0 +1,10 @@
+[Unit]
+Description=Psymatic Arcade: hold Home on a pad to close the running game
+
+[Service]
+ExecStart=/usr/bin/python3 %h/psymatic-arcade/tools/pi/pad-quit.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

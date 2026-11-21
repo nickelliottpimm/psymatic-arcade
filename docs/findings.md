@@ -623,3 +623,11 @@ Releases (step 2), partly checked:
   it before playing; the remote shell is fine.
 - One of 4 pads dropped out now and then; the other 3 were solid. Suspect
   receiver signal or battery, not software.
+
+### Pad buttons and quit combo (2026-11-21)
+- `tools/pi/padkeys.py`: raw evdev button codes per USB slot. On all 4
+  `0e6f:1113` pads: Home = 316 (BTN_MODE), Select = 312, Start = 313.
+  Home is not mapped in `gamecontrollerdb.txt`, so no game sees it.
+- `tools/pi/pad-quit.py` + `pad-quit.service` (systemd user unit, enabled):
+  hold Home 2 s on any pad, the running game gets SIGTERM, then SIGKILL after
+  3 s. Tested with MK64: SpaghettiKart ignores SIGTERM and is killed.
