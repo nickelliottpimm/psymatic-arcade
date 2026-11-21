@@ -49,8 +49,8 @@ the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
 - Underscan, 2026-11-21: the display reports as a MacroSilicon HDMI converter
   (no Just Scan option likely). Added KMS margins to `/boot/firmware/cmdline.txt`:
   `video=HDMI-A-1:1280x720@60,margin_left=32,margin_right=32,margin_top=24,margin_bottom=24`
-  (backup `cmdline.txt.bak-20261121`). To be tuned with a test pattern after
-  the reboot; check games still stretch correctly with no tearing.
+  (backup `cmdline.txt.bak-20261121`). Checked after the reboot with the test
+  card: the user confirmed the fix is good, margins kept as they are.
 
 ### Next
 1. Pad dropouts (waiting: no USB extension leads yet): spread receivers out on USB extension leads, away from the
@@ -62,7 +62,7 @@ the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
 3. Play PD with pads properly (menus, Z/R/C-buttons, 4 people).
 4. GoldenEye X (skipped for now by the user): needs the GE-X 6a mod files (`GE-X_6a_01-19-25/`) copied
    from the Mac to the Pi. Build Dab's Mod the same way.
-5. Later: pad sleep and re-pair order, keeping pads awake, underscan,
+5. Later: pad sleep and re-pair order, keeping pads awake,
    pi-console launcher for the native ports.
 
 
