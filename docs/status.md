@@ -12,16 +12,23 @@ the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
 
 ### Done
 - Perfect Dark builds and runs on the Pi: high 50s FPS in 1P, 2P and 4P
-  (lowest 53), 57.9 C after about 2 h, no throttling. Correct 4:3 stretch,
+  (lowest 53), 58.9 C after a 31 min session, no throttling. Correct 4:3 stretch,
   no tearing once `xcompmgr` is stopped.
 - Pads: corrected SDL mapping for the `0e6f:1113` clones, keyboard receiver
   hidden. `tools/pi/`: `gamecontrollerdb.txt`, `pad-env.sh`, `run-pd.sh`.
 
+- Mario Kart 64: SpaghettiKart 1.0.0 built from source on the Pi
+  (`~/PsymaticArcade-Apps/spaghettikart/src/build-cmake/Spaghettify`). Not run yet.
+- Desktop switched from X11 (`rpd-x`) to Wayland (labwc) so Pi Connect screen
+  sharing works.
+
 ### Next
-1. Play PD with pads properly (menus, Z/R/C-buttons, 4 people).
-2. GoldenEye X: needs the GE-X 6a mod files (`GE-X_6a_01-19-25/`) copied
+1. Under labwc: re-test PD (picture, tearing, FPS), then first run of MK64
+   with the 4:3 stretch CVars and 4 pads. `run-pd.sh` still pauses xcompmgr,
+   which is harmless when it is not running.
+2. Play PD with pads properly (menus, Z/R/C-buttons, 4 people).
+3. GoldenEye X (skipped for now by the user): needs the GE-X 6a mod files (`GE-X_6a_01-19-25/`) copied
    from the Mac to the Pi. Build Dab's Mod the same way.
-3. Mario Kart 64 (SpaghettiKart Linux ARM).
 4. Later: pad sleep and re-pair order, keeping pads awake, underscan,
    pi-console launcher for the native ports.
 

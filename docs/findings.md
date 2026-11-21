@@ -589,5 +589,28 @@ Releases (step 2), partly checked:
 - Frame rate, PD's own overlay, read by the user (VSync on, 60 Hz):
   1P high 50s, stable. 2P and 4P Combat Simulator: mostly high 50s, lowest
   seen 53.
-- Temperature: 52.5 C at launch, 57.9 C after about 2 h running (including
-  the 2P and 4P matches). `get_throttled` = 0x0.
+- Temperature: 52.5 C at launch, 58.9 C at exit after 31 min (13:11-13:42, including
+  the 2P and 4P matches). `get_throttled` = 0x0 at exit. Exit code 0.
+
+### Mario Kart 64 (SpaghettiKart 1.0.0, 2026-11-21)
+- The 1.0.0 release `spaghetti-linux.zip` (SHA-256
+  `54e249bd4aa71e55c63239c9c1c0eb522b07497d85f2ede193907059e4de250c`) holds an
+  x86-64 AppImage only. No Linux arm64 release.
+- Built from source on the Pi: tag `1.0.0` (`1732542a6`), clone with
+  submodules in `~/PsymaticArcade-Apps/spaghettikart/src` (not in this repo:
+  no license). apt deps as `docs/BUILDING.md` (Debian list). ROM symlinked as
+  `baserom.us.z64`. `cmake -H. -Bbuild-cmake -GNinja
+  -DCMAKE_BUILD_TYPE=Release`, `--target ExtractAssets -j3`, then build
+  `-j3`: exit 0, 575 steps, about 75 min. Output `build-cmake/Spaghettify`
+  (aarch64), `mk64.o2r`, `spaghetti.o2r`. Not run yet.
+- Stretch CVars (libultraship `src/ship/window/gui/Gui.cpp`, prefix
+  `gAdvancedResolution`): `.Enabled`, `.AspectRatioX`, `.AspectRatioY`,
+  `.IgnoreAspectCorrection`, `.VerticalResolutionToggle`,
+  `.VerticalPixelCount`, `.PixelPerfectMode`.
+
+### Display server
+- Raspberry Pi Connect screen sharing (`rpi-connect-wayvnc`) needs Wayland.
+  With the X11 session `rpd-x` it restarts in a loop and Chrome cannot
+  connect. Remote shell still works. Decision (user, 2026-11-21): switch to
+  labwc (`raspi-config nonint do_wayland W2`). The xcompmgr and xrandr
+  findings above are for X11; PD must be re-tested under labwc.
