@@ -528,3 +528,66 @@ Releases (step 2), partly checked:
   `gh release view v2.0.0 --repo HarbourMasters/Starship --json assets` on the Mac.
 - No launcher written: binary name and install path are unknown until an
   install exists.
+
+## Raspberry Pi 4: setup and Perfect Dark (2026-11-21, on the Pi)
+
+### Hardware and software
+- Raspberry Pi 4 Model B Rev 1.4, 4 GB, heatsink case, official 5 V PSU.
+  ARM clock measured 1.8 GHz (`vcgencmd measure_clock arm`), not 1.5.
+- Debian 13 trixie (Raspberry Pi OS), kernel 6.18.50+rpt-rpi-v8, X11
+  (lightdm + Xorg, modesetting driver, openbox; Pi OS autostarts `xcompmgr -aR`).
+- Mesa 26.2.7, V3D 4.2.14: OpenGL 3.1 (core and compat), OpenGL ES 3.1
+  (`glxinfo -B`). Enough for PD's GL 3.0 / ES 3.0 requirement.
+- SDL2 2.32.4 (Debian package), cmake 3.31.6, gcc 14.2.
+- Output: one TV on HDMI-1 at 1280x720 60 Hz (TV's preferred mode). The 2x2
+  splitter is paused. The 4:3 to 16:9 stretch is done in-game.
+
+### ROMs
+- `~/PsymaticArcade-ROMs`: MK64, GoldenEye and PD v1.1 match the SHA-1 and
+  MD5 values above. `Star Fox 64 (USA) (Rev 1).z64` SHA-1
+  `09f0d105f476b00efa5303a3ebc42e60a7753b7a`, MD5
+  `741a94eee093c4c8684e66b89f8685e8` (no reference hash checked yet).
+
+### Display
+- The old `~/Desktop/CRT-Display.sh` (not in this repo) stretched with
+  `xrandr --scale-from 960x720` and caused tearing. Retired by the user.
+  The underscan margins (left/right 20, top/bottom 25 via xrandr) are
+  hardware and kept for now; underscan is an open, minor item.
+- Tearing in PD with `VSync=1` was caused by `xcompmgr`. Stopping it removed
+  the tearing (seen by the user, 1P). `tools/pi/run-pd.sh` stops it while a
+  game runs and restarts it on exit.
+
+### Pads (4 x N64 clone, USB receivers)
+- These report `0e6f:1113` "SWITCH CO.,LTD. Usb Controller" via evdev, not
+  the `057e:2009` Switch Pro clones used on the Mac. No HIDAPI path, so the
+  SDL 2.30.9 drift bug does not apply. Rest values: about 128 / -129 on all
+  axes (Mac pads were 2551 / -3659 on SDL 2.32.10).
+- SDL 2.32.4's built-in mapping for GUID `0300214b6f0e00001311000011010000`
+  is wrong. Raw (SDL joystick API, logged on four pads, all identical):
+  A=b2, B=b1, Z=b6, Start=b9, L=b4, R=b5, C-Up=b11, C-Down=b3, C-Left=b0,
+  C-Right=b10, D-pad=hat 0, stick=a0/a1. Axes a2/a3 never move.
+  Built-in mapping had a:b0 (C-Left), start:b11 (C-Up), leftshoulder:b6 (Z).
+  Fix: `tools/pi/gamecontrollerdb.txt`, loaded via
+  `SDL_GAMECONTROLLERCONFIG_FILE` in `tools/pi/pad-env.sh`. It gives the same
+  SDL layout as the Mac pads, so `tools/pads/pd_n64pads.py` applies unchanged.
+- The wireless keyboard receiver `0c45:8101` shows up as an SDL game
+  controller with every axis at -32768. Hidden with
+  `SDL_GAMECONTROLLER_IGNORE_DEVICES=0x0c45/0x8101` (pad-env.sh).
+- Enumeration: the four receivers are on hub ports 1.2.1-1.2.4, giving
+  event4, event10, event11, event12 in socket order, and PD assigned them to
+  players 1-4 in that order. The title screen accepts any pad; menus only
+  player 1. Not yet tested after sleep and re-pair.
+
+### Perfect Dark (fork `psymatic/stretch43`, `0dab0b79c`)
+- Builds on arm64 with no changes: `cmake -G"Unix Makefiles" -Bbuild
+  -DCMAKE_BUILD_TYPE=Release . && cmake --build build -j3`, about 20 min,
+  binary `build/pd.arm64`. First try, exit 0.
+- ROM: `~/.local/share/perfectdark/data/pd.ntsc-final.z64` (symlink).
+  `pd.ini` changes from default: DefaultFullscreen=1, Stretch43=1, Display=0,
+  DisplayFPS=1, then `pd_n64pads.py` (ExtendedControls=0 etc.).
+  Picture correct on the TV (user: "perfect resolution and ratio").
+- Frame rate, PD's own overlay, read by the user (VSync on, 60 Hz):
+  1P high 50s, stable. 2P and 4P Combat Simulator: mostly high 50s, lowest
+  seen 53.
+- Temperature: 52.5 C at launch, 57.9 C after about 2 h running (including
+  the 2P and 4P matches). `get_throttled` = 0x0.

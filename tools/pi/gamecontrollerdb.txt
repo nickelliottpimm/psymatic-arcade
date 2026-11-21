@@ -1,0 +1,5 @@
+# Psymatic Arcade: N64 clone pads with USB receivers, 0e6f:1113 "SWITCH CO.,LTD. Usb Controller" (Linux evdev).
+# Measured 2026-11-21 on the Pi with a raw SDL logger. SDL 2.32.4's built-in mapping for this GUID is wrong
+# (C-Left->a, C-Up->start, Z->leftshoulder). This gives the same SDL layout as the Mac pads:
+# A=a B=b Z=lefttrigger Start=start L/R=shoulders C-buttons=right stick D-pad=dp* stick=left stick.
+0300214b6f0e00001311000011010000,N64 Clone Pad (Psymatic),a:b2,b:b1,start:b9,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,-rightx:b0,+rightx:b10,-righty:b11,+righty:b3,dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,leftx:a0,lefty:a1,platform:Linux,

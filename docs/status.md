@@ -1,6 +1,30 @@
 # Status
 
-Last updated: 2026-11-08 (cloud session tried the Lylat Wars Mac test, see below; chat thread: Pi handover and Lylat Wars proposal added on top of the 2026-10-18 Mac session below)
+Last updated: 2026-11-21 (Pi session: Perfect Dark runs on the Pi 4; earlier sessions below)
+
+## Pi session (2026-11-21, Claude Code on the Pi)
+
+Answers to handover section 8: heatsink case, official PSU, microSD. The Pi
+replaces the Mac at events and any game may move. Order changed to Perfect
+Dark, then GoldenEye X, then Mario Kart 64. One TV on HDMI-1 at 1280x720;
+the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
+"Raspberry Pi 4".
+
+### Done
+- Perfect Dark builds and runs on the Pi: high 50s FPS in 1P, 2P and 4P
+  (lowest 53), 57.9 C after about 2 h, no throttling. Correct 4:3 stretch,
+  no tearing once `xcompmgr` is stopped.
+- Pads: corrected SDL mapping for the `0e6f:1113` clones, keyboard receiver
+  hidden. `tools/pi/`: `gamecontrollerdb.txt`, `pad-env.sh`, `run-pd.sh`.
+
+### Next
+1. Play PD with pads properly (menus, Z/R/C-buttons, 4 people).
+2. GoldenEye X: needs the GE-X 6a mod files (`GE-X_6a_01-19-25/`) copied
+   from the Mac to the Pi. Build Dab's Mod the same way.
+3. Mario Kart 64 (SpaghettiKart Linux ARM).
+4. Later: pad sleep and re-pair order, keeping pads awake, underscan,
+   pi-console launcher for the native ports.
+
 
 ## Lylat Wars Mac test: not done (2026-11-08, cloud session)
 
