@@ -52,6 +52,15 @@ the 2x2 splitter is paused. NAS skipped. Details in `docs/findings.md`,
   (backup `cmdline.txt.bak-20261121`). Checked after the reboot with the test
   card: the user confirmed the fix is good, margins kept as they are.
 
+- GoldenEye Native on the Pi, 2026-12-01: built from the psymatic/stretch43 fork with its own
+  `tools/install.sh` (needs `clang`, `libgl1-mesa-dev`; SDL 2.32.4 from apt). Build in
+  `~/PsymaticArcade-Apps/goldeneye-native/getv/build-linux/goldeneye`, ROM at `roms/ge007.u.z64`.
+  `tools/pi/run-ge.sh` + `tools/pi/goldeneye.cfg` (fullscreen, controls 1.1, GETV_STRETCH43=1).
+  Smoke test: boots to the Nintendo logo, 300 frames, 58 C, no throttling, pad maps to N64 port 0.
+  NOT yet played by a person: stretch look, 4 pads, FPS in a mission, Home-to-quit. The installer's
+  32-bit Apple layout probe prints a stdint.h error on Linux; harmless to the native build.
+  Launcher entry added to `launcher/games.toml`.
+
 ### Next
 1. Pad dropouts (waiting: no USB extension leads yet): spread receivers out on USB extension leads, away from the
    Pi's blue USB 3 ports and the router; fresh batteries; then a padmon
