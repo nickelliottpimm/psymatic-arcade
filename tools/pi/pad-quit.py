@@ -15,7 +15,7 @@ import glob, os, select, signal, struct, subprocess, sys, time
 
 HOME_KEY = 316
 HOLD_SECONDS = 2.0
-GAMES = ["pd.arm64", "Spaghettify"]  # process names of the native ports
+GAMES = ["pd.arm64", "Spaghettify", "Starship", "goldeneye"]  # process names of the native ports
 FMT = "llHHi"
 SZ = struct.calcsize(FMT)
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

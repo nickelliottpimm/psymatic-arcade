@@ -7,7 +7,17 @@ Last updated: 2026-11-21 (Pi session: Perfect Dark runs on the Pi 4; earlier ses
 The `n64` preset binds fire=rt, aim=lt. Our clone pads (0e6f:1113) have no
 rt: Z is lt, R is rb. So Fire did nothing and Aim sat on Z. Set in
 `tools/pi/goldeneye.cfg`: fire=lt (Z), aim=rb (R), use=b, weapon_next=a.
-Not yet playtested on the pad. If the layout feels wrong, change those four
+Not yet playtested on the pad.
+
+Home button: pad-quit.py's GAMES list lacked `goldeneye` (and the running
+service predated `Starship`), so holding Home during GoldenEye found no game,
+saw the launcher already open behind it, and did nothing. Added both, restarted
+the service. Not yet re-tested with a pad.
+
+Open GoldenEye issues from playtest (audit only, nothing changed): gunshot
+audio lags (port_audio.c GE_QUEUE_TARGET = 4 x 736 = ~133 ms queued, comment
+says two frames); flattened boxes, thin white diagonal lines in the scope, and
+sky moving non-linearly are rendering bugs, cause not yet found. If the layout feels wrong, change those four
 lines (button names: a b x y lb rb lt rt start back dup ddown dleft dright).
 
 ## Pi session (2026-11-21, Claude Code on the Pi)
