@@ -2,6 +2,14 @@
 
 Last updated: 2026-11-21 (Pi session: Perfect Dark runs on the Pi 4; earlier sessions below)
 
+## GoldenEye pad mapping (2026-12-03)
+
+The `n64` preset binds fire=rt, aim=lt. Our clone pads (0e6f:1113) have no
+rt: Z is lt, R is rb. So Fire did nothing and Aim sat on Z. Set in
+`tools/pi/goldeneye.cfg`: fire=lt (Z), aim=rb (R), use=b, weapon_next=a.
+Not yet playtested on the pad. If the layout feels wrong, change those four
+lines (button names: a b x y lb rb lt rt start back dup ddown dleft dright).
+
 ## Pi session (2026-11-21, Claude Code on the Pi)
 
 Answers to handover section 8: heatsink case, official PSU, microSD. The Pi
