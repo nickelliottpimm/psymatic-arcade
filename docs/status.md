@@ -2,6 +2,14 @@
 
 Last updated: 2026-11-21 (Pi session: Perfect Dark runs on the Pi 4; earlier sessions below)
 
+## Backup and sharing (2026-12-10)
+
+Added `docs/launcher-build.md` (a standalone brief for other threads) and
+`pi-system/` (copies of the /etc, /usr/local and cmdline.txt files the Pi
+depends on, with restore steps). Committed the Lylat Wars + GoldenEye
+launcher entries, `run-sf.sh`, and the setup-screen fix that drops absent
+receivers. `gh` installed for pushing. NAS backup not set up yet.
+
 ## GoldenEye pad mapping (2026-12-03)
 
 The `n64` preset binds fire=rt, aim=lt. Our clone pads (0e6f:1113) have no

@@ -1,0 +1,8 @@
+[Unit]
+Description=Wi-Fi watchdog (reconnect wlan0 if stalled)
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wifi-watchdog.sh
+TimeoutStartSec=120

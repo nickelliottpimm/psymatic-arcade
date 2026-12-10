@@ -210,6 +210,10 @@ class Setup:
     def handle(self, slot, act):
         app = self.app
         order = app.order
+        # A saved lock can name receivers that are no longer plugged in (moved port,
+        # fewer pads today). Drop them on any input here so the pads that are present
+        # move up and P1 can always start.
+        order[:] = [sl for sl in order if sl in app.pads.pads]
         if act == "a" and slot and slot not in order and len(order) < 4:
             order.append(slot)
         elif act == "b" and slot in order:
