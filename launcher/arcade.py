@@ -30,6 +30,8 @@ from pathlib import Path
 
 import pygame
 
+import crt_ui
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 GAMES_PATH = HERE / "games.toml"
@@ -271,7 +273,7 @@ class Menu:
         self.sel = 0
 
     def items(self):
-        return self.app.games + [dict(name="player setup", setup=True)]
+        return self.app.games + [dict(name="CRT TV", crt=True), dict(name="player setup", setup=True)]
 
     def handle(self, slot, act):
         items = self.items()
@@ -285,6 +287,8 @@ class Menu:
             it = items[self.sel]
             if it.get("setup"):
                 self.app.screen = self.app.setup
+            elif it.get("crt"):
+                self.app.crt_shows.enter()
             else:
                 self.app.launch(it)
 
@@ -325,6 +329,7 @@ class App:
         self.pads.scan()
         self.order = self.load_lock()
         self.setup, self.menu = Setup(self), Menu(self)
+        self.crt_shows, self.crt_eps = crt_ui.Shows(self), crt_ui.Episodes(self)
         locked_ok = self.order and all(sl in self.pads.pads for sl in self.order)
         self.screen = self.menu if locked_ok else self.setup
         self.noise, self.frame = [], 0
@@ -417,9 +422,13 @@ class App:
             self.toast("missing: " + game["run"])
             return
         env = dict(os.environ, SDL_JOYSTICK_DEVICE=":".join(self.joystick_order()))
-        pygame.display.quit()  # free the screen for the game
+        self.run_external([str(script)], env)
+
+    def run_external(self, argv, env=None):
+        """Hand the screen to another program (a game, the CRT TV player) and take it back."""
+        pygame.display.quit()  # free the screen for it
         try:
-            subprocess.run([str(script)], env=env)
+            subprocess.run(argv, env=env)
         finally:
             pygame.display.init()
             self.open_window()

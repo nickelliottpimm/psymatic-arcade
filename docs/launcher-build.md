@@ -69,6 +69,15 @@ Slot `1.3` is the wireless keyboard receiver and is skipped.
 Options: `arcade.py --windowed` (960x540, keyboard works) and
 `arcade.py --shot DIR` (saves a PNG of each screen and exits).
 
+## CRT TV (added 2026-12-13)
+
+Games menu -> "CRT TV" -> list of shows (sub-folders of the `CRT` folder on the NAS) ->
+A plays the show from its bookmark; right opens the episode list. Code: `launcher/crt_*.py`,
+`launcher/crt_aspect.lua`. The NAS folder is found automatically under /mnt and /media, or
+set `root` in `launcher/crt.toml` (see `crt.toml.example`). Playback is mpv driven over its
+JSON IPC socket; the pause/seek/subtitle menu is an mpv ASS overlay. Bookmarks:
+`~/.local/state/psymatic-arcade/crt.json`. Details in `docs/status.md`.
+
 ## Home button: `tools/pi/pad-quit.py`
 
 A systemd **user** service (`tools/pi/pad-quit.service`) that uses only the

@@ -1,0 +1,3 @@
+# Where the CRT TV shows are: the NAS 02_media share, mounted read-only at /mnt/nas
+# by /etc/fstab (2026-12-13).
+root = "/mnt/nas/00_CRT"

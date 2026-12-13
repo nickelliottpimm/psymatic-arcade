@@ -2,6 +2,52 @@
 
 Last updated: 2026-11-21 (Pi session: Perfect Dark runs on the Pi 4; earlier sessions below)
 
+## CRT TV channel (2026-12-13)
+
+New "CRT TV" entry in the launcher menu: pick a show, it plays the season back to back
+with mpv, and remembers where you were. Built and tested on a laptop with a fake NAS and
+real mpv 0.37 (26 playback checks + launcher screen checks pass). **Not yet run on the Pi,
+a pad, or the real NAS.**
+
+- Files: `launcher/crt_lib.py` (shows, episode order, bookmarks), `launcher/crt_player.py`
+  (mpv wrapper, pad controls, A-menu), `launcher/crt_aspect.lua` (4:3 stretch, 16:9 centre
+  crop), `launcher/crt_ui.py` (show + episode screens), `launcher/crt.toml.example`.
+- Edited: `launcher/arcade.py` (menu entry, `run_external()` shared with `launch()`),
+  `tools/pi/pad-quit.py` (`mpv` added to GAMES so Home-hold stops the player).
+- Bookmark: `~/.local/state/psymatic-arcade/crt.json` on the SD card, saved every 5 s,
+  on pause, at each episode change, and on exit. Resumes 5 s before the saved spot.
+- Playback stops at the end of a season; the bookmark moves to the next season's first
+  episode (or episode 1 when the whole show is done).
+- Pads: Start pause/play; A menu (play/pause, seek +-30 s, prev/next episode, subtitles);
+  B closes the menu, or with no menu stops and returns to the episode list; d-pad left/right
+  +-10 s with the menu closed. English subtitles/audio preferred (`--slang`/`--alang`).
+- Needs: `sudo apt install mpv` (0.38 or newer uses GPU crop; older falls back to a
+  software crop), then `systemctl --user restart pad-quit`.
+- Test harness is not in the repo (it used a fake NAS of generated clips).
+
+**Pi install (2026-12-13):** mpv 0.40 already present. Shows are in `00_CRT` on the NAS
+`02_media` share, mounted read-only at `/mnt/nas` by `/etc/fstab` (cifs, automount;
+credentials in root-only `/etc/samba/creds-beaird01`); `launcher/crt.toml` sets
+`root = "/mnt/nas/00_CRT"`. Decoding: H.265 1080p (Sex and the City) uses the hardware
+decoder at ~0% CPU; H.264 640x360 (Buffy) and Xvid AVI (Mr. Bean) decode in software at
+~30-45% of one core. NAS reads ~20 Mbit/s over Wi-Fi (gvfs path was ~8). Pad/launcher checks
+in docs/crt-tv-install.md section 3 not yet done.
+Sex and the City S01 (1080p 10-bit HEVC) showed a blue screen: the Pi 4's HEVC decoder output
+(drm_prime rpi4_10) can't be shown by vo=gpu/gpu-next, dmabuf-wayland hides it under any
+OSD, and software decode drops ~2/3 of frames. Files were converted to 720p H.264 and play fine.
+Subtitles changed from white to grey #B4B4B4 (soft border): pure white made the CRT's audio
+crackle. The A-menu's near-white colours (THEME) may do the same; not changed yet.
+
+## Mario Kart 64 fixes (2026-12-13)
+
+- Settings menu (F1 overlay) kept opening over the game: SpaghettiKart saves
+  `CVars.gOpenMenu` in `spaghettify.cfg.json`. `tools/pi/run-mk.sh` now resets it to 0 before
+  every launch.
+- Pad B did nothing: the default binding puts N64 B on SDL X, which the clone pads don't have,
+  and pad B (SDL B) was on C-down. Changed in the game's `spaghettify.cfg.json` (outside the repo)
+  for ports 1-4: N64 B = SDL button 1, removed from C-down. Backup:
+  `spaghettify.cfg.json.bak-20261213-bbutton`. Not yet confirmed in a race.
+
 ## Backup and sharing (2026-12-10)
 
 Added `docs/launcher-build.md` (a standalone brief for other threads) and

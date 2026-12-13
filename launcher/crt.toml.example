@@ -1,0 +1,4 @@
+# Copy to launcher/crt.toml to tell the CRT TV screen where the shows are.
+# Without this file it looks for a folder called CRT under /mnt, /media and your home folder.
+# Each sub-folder of this folder is one show.
+root = "/mnt/nas/CRT"
