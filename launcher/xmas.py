@@ -1,6 +1,6 @@
 """Christmas look for the launcher: falling pixel snow, fairy lights, a tree, a snowman.
 
-On by itself from 1 December to 6 January, then the normal look comes back.
+On by itself for the whole of December, every year; the normal look is back on 1 January.
 PSYMATIC_XMAS=1 forces it on, PSYMATIC_XMAS=0 forces it off.
 
 Nothing here is brighter than about (190, 195, 205): near-white areas make the CRT's
@@ -53,8 +53,7 @@ def active():
     force = os.environ.get("PSYMATIC_XMAS")
     if force in ("0", "1"):
         return force == "1"
-    t = time.localtime()
-    return t.tm_mon == 12 or (t.tm_mon == 1 and t.tm_mday <= 6)
+    return time.localtime().tm_mon == 12
 
 
 class Scene:

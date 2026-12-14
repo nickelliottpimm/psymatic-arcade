@@ -106,9 +106,12 @@ Log: `~/arcade-logs/web-viewer.log`.
 
 ## Christmas look: `launcher/xmas.py`
 
-Snow, fairy lights, tree, snowman and red/green colours. On from 1 Dec to 6 Jan by the Pi's
-clock; `PSYMATIC_XMAS=1` or `0` forces it. Keep colours off near-white (CRT audio buzz).
-The launcher reads the date when it starts.
+Snow, fairy lights, tree, snowman and red/green colours, plus the Christmas Village menu
+entry (`season = "christmas"` in `games.toml`). Seasonal: on for the whole of December and
+off from 1 January, every year, by the Pi's clock. Nothing needs reverting by hand. The
+launcher checks once a minute, so it switches even if left running. To change the dates,
+edit `active()`. `PSYMATIC_XMAS=1` or `0` forces it. Keep colours off near-white (CRT
+audio buzz).
 
 ## Home button: `tools/pi/pad-quit.py`
 

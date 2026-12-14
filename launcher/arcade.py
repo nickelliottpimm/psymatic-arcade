@@ -287,7 +287,8 @@ class Menu:
 
     def items(self):
         app = self.app
-        return app.visualisers + [dict(name="CRT TV", crt=True)] + app.games + [dict(name="player setup", setup=True)]
+        shown = [v for v in app.visualisers if v.get("season") != "christmas" or app.xmas]
+        return shown + [dict(name="CRT TV", crt=True)] + app.games + [dict(name="player setup", setup=True)]
 
     def handle(self, slot, act):
         items = self.items()
@@ -334,10 +335,9 @@ class App:
         STATE_DIR.mkdir(parents=True, exist_ok=True)
         cfg = tomllib.loads(GAMES_PATH.read_text())
         self.games, self.visualisers = cfg["games"], cfg.get("visualisers", [])
-        self.xmas = xmas.Scene() if xmas.active() else None
-        if self.xmas:
-            THEME.update(xmas.COLOURS)
-            crt_ui.THEME.update(xmas.COLOURS)
+        self.themes = [(t, dict(t)) for t in (THEME, crt_ui.THEME)]   # the everyday colours
+        self.xmas, self.next_season_check = None, 0.0
+        self.check_season()
         # both: this window is X11 (XWayland) when pad-quit opens it, the games are Wayland
         os.environ["SDL_VIDEO_WAYLAND_WMCLASS"] = os.environ["SDL_VIDEO_X11_WMCLASS"] = APP_ID
         os.environ[MINIMIZE_HINT] = "0"
@@ -369,6 +369,25 @@ class App:
             self.win = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
         pygame.mouse.set_visible(False)
         pygame.display.set_caption("Psymatic Arcade")
+
+    def check_season(self):
+        """Christmas look on for December, off again after, even if we run through midnight."""
+        now = time.monotonic()
+        if now < self.next_season_check:
+            return
+        self.next_season_check = now + 60
+        if xmas.active() == bool(self.xmas):
+            return
+        menu = getattr(self, "menu", None)
+        name = menu.items()[menu.sel]["name"] if menu else None
+        self.xmas = None if self.xmas else xmas.Scene()
+        for theme, everyday in self.themes:
+            theme.update(everyday)
+            if self.xmas:
+                theme.update(xmas.COLOURS)
+        if menu:   # Christmas Village comes or goes: keep the same item selected
+            names = [it["name"] for it in menu.items()]
+            menu.sel = names.index(name) if name in names else 0
 
     # --- session pad lock
     def load_lock(self):
@@ -523,6 +542,7 @@ class App:
             for slot, act in self.pads.poll():
                 self.screen.handle(slot, act)
             self.update_lights()
+            self.check_season()
             self.draw()
             self.clock.tick(30)
 

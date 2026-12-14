@@ -5,6 +5,7 @@
 name = "Christmas Village"
 page = "~/PsymaticArcade-Apps/christmas-village"
 query = "crt=1"
+season = "christmas"   # only in the menu while the Christmas look is on (December)
 
 # Games in the launcher menu, in order. `run` is relative to the repo root.
 [[games]]
