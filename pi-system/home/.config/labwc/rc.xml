@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Psymatic Arcade additions. Pi OS runs labwc with merged config (-m), so these add to
+     /etc/xdg/labwc/rc.xml. Apply changes with: labwc -r (or log out and in). -->
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <keyboard>
+    <!-- Same as holding Home on a pad: opens the arcade, or closes what is running. -->
+    <keybind key="C-A-a">
+      <action name="Execute" command="systemctl --user kill --kill-whom=main -s USR1 pad-quit.service" />
+    </keybind>
+  </keyboard>
+  <windowRules>
+    <!-- Hide the mouse pointer when an arcade window opens (until the mouse moves). -->
+    <windowRule identifier="psymatic-arcade">
+      <action name="WarpCursor" to="output" x="-1" y="-1" />
+      <action name="HideCursor" />
+    </windowRule>
+  </windowRules>
+</openbox_config>

@@ -12,6 +12,8 @@ receiver slot each press came from. Hold Home in a game to quit back here
 (tools/pi/pad-quit.py does that).
 
     arcade.py               run fullscreen
+    PSYMATIC_KEEP_WINDOW=0  old behaviour: close our window while something else runs
+                            (shows the desktop in the gaps)
     arcade.py --windowed    run in a 960x540 window (keyboard works too)
     arcade.py --shot DIR    save preview PNGs of each screen and exit
 """
@@ -31,12 +33,22 @@ from pathlib import Path
 import pygame
 
 import crt_ui
+import xmas
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
 GAMES_PATH = HERE / "games.toml"
 STATE_DIR = Path.home() / ".local/state/psymatic-arcade"
 LOCK_PATH = STATE_DIR / "pads.json"
+
+# Stay open behind whatever we start, so the desktop never shows in between.
+KEEP_WINDOW = os.environ.get("PSYMATIC_KEEP_WINDOW", "1") != "0"
+# Window name for us and, by inheritance, the SDL games. The labwc rule that hides the
+# mouse pointer matches it (pi-system/home/.config/labwc/rc.xml).
+APP_ID = "psymatic-arcade"
+# SDL minimises a fullscreen window that loses focus, which would show the desktop when the
+# other program closes. Off for our window only: run_in_front() doesn't pass it on.
+MINIMIZE_HINT = "SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS"
 
 CANVAS = (320, 240)  # 4:3, stretched to the 16:9 output on purpose
 MARGIN = 24          # side gap, keeps clear of TV overscan
@@ -222,8 +234,9 @@ class Setup:
             order.remove(slot)
         elif act == "z" and slot in order[:1]:
             order.clear()
-        elif act == "start" and order and (slot is None or slot == order[0]):
-            app.save_lock()
+        elif act == "start" and (slot is None or slot in order[:1]):
+            if order:   # keyboard with no pads: carry on, but keep the saved lock
+                app.save_lock()
             app.screen = app.menu
         elif act == "b" and slot is None:
             app.order.clear()
@@ -262,7 +275,7 @@ class Setup:
         extra = [p for sl, p in sorted(app.pads.pads.items()) if sl not in order]
         note = f"{len(app.pads.pads)} pads found" + (f", {len(extra)} not joined" if extra else "")
         s.blit(f.render(note, False, T["dim"]), (MARGIN, FOOT_Y - 13))
-        app.footer(s, "a join  b leave  p1 start: done")
+        app.footer(s, "a join  b leave  p1 start: done" if app.pads.pads else "no pads: press tab to go on")
 
 
 class Menu:
@@ -273,7 +286,8 @@ class Menu:
         self.sel = 0
 
     def items(self):
-        return self.app.games + [dict(name="CRT TV", crt=True), dict(name="player setup", setup=True)]
+        app = self.app
+        return app.visualisers + [dict(name="CRT TV", crt=True)] + app.games + [dict(name="player setup", setup=True)]
 
     def handle(self, slot, act):
         items = self.items()
@@ -289,6 +303,8 @@ class Menu:
                 self.app.screen = self.app.setup
             elif it.get("crt"):
                 self.app.crt_shows.enter()
+            elif it.get("page"):
+                self.app.show_page(it)
             else:
                 self.app.launch(it)
 
@@ -296,10 +312,10 @@ class Menu:
         app, T, f = self.app, THEME, self.app.font
         app.header(s, self.title)
         for i, it in enumerate(self.items()):
-            y = RULE_Y + 8 + i * 20
+            y = RULE_Y + 6 + i * 17     # 7 rows fit above the P1-P4 line
             on = i == self.sel
             if on:
-                pygame.draw.rect(s, T["accent"], (MARGIN, y - 2, CANVAS[0] - 2 * MARGIN, 18))
+                pygame.draw.rect(s, T["accent"], (MARGIN, y - 1, CANVAS[0] - 2 * MARGIN, 17))
             s.blit(app.big.render(it["name"], False, T["hi_text"] if on else T["fg"]), (MARGIN + 6, y))
         x = MARGIN
         for i in range(4):
@@ -308,7 +324,7 @@ class Menu:
             txt = f"P{i + 1}" + ("" if ok else " -")
             s.blit(f.render(txt, False, PLAYER_COLS[i] if ok else T["dim"]), (x, FOOT_Y - 27))
             x += 40
-        s.blit(f.render("hold home in game to quit", False, T["dim"]), (MARGIN, FOOT_Y - 13))
+        s.blit(f.render("quit: hold home or ctrl+alt+a", False, T["dim"]), (MARGIN, FOOT_Y - 13))
         app.footer(s, "a play  select: player setup")
 
 
@@ -316,7 +332,15 @@ class App:
     def __init__(self, windowed=False, headless=False):
         self.windowed, self.headless = windowed, headless
         STATE_DIR.mkdir(parents=True, exist_ok=True)
-        self.games = tomllib.loads(GAMES_PATH.read_text())["games"]
+        cfg = tomllib.loads(GAMES_PATH.read_text())
+        self.games, self.visualisers = cfg["games"], cfg.get("visualisers", [])
+        self.xmas = xmas.Scene() if xmas.active() else None
+        if self.xmas:
+            THEME.update(xmas.COLOURS)
+            crt_ui.THEME.update(xmas.COLOURS)
+        # both: this window is X11 (XWayland) when pad-quit opens it, the games are Wayland
+        os.environ["SDL_VIDEO_WAYLAND_WMCLASS"] = os.environ["SDL_VIDEO_X11_WMCLASS"] = APP_ID
+        os.environ[MINIMIZE_HINT] = "0"
         pygame.display.init()
         pygame.font.init()
         self.open_window()
@@ -329,7 +353,7 @@ class App:
         self.pads.scan()
         self.order = self.load_lock()
         self.setup, self.menu = Setup(self), Menu(self)
-        self.crt_shows, self.crt_eps = crt_ui.Shows(self), crt_ui.Episodes(self)
+        self.crt_shows, self.crt_seasons, self.crt_eps = crt_ui.Shows(self), crt_ui.Seasons(self), crt_ui.Episodes(self)
         locked_ok = self.order and all(sl in self.pads.pads for sl in self.order)
         self.screen = self.menu if locked_ok else self.setup
         self.noise, self.frame = [], 0
@@ -388,11 +412,16 @@ class App:
     def header(self, s, title):
         T, f = THEME, self.font
         s.fill(T["bg"])
-        if self.frame % 4 == 0 or not self.noise:
-            cols = [T["accent"], T["accent2"], T["accent3"], T["dim"], T["dim"], T["bg"]]
-            self.noise = [random.choice(cols) for _ in range((CANVAS[0] - 2 * MARGIN) // 4)]
-        for i, c in enumerate(self.noise):
-            pygame.draw.rect(s, c, (MARGIN + i * 4, MARGIN_Y, 4, 3))
+        if self.xmas:
+            self.xmas.back(s)
+            self.xmas.lights(s, MARGIN, CANVAS[0] - MARGIN, MARGIN_Y - 2)
+            self.xmas.tree(s, CANVAS[0] - MARGIN - 20, MARGIN_Y + 7)
+        else:
+            if self.frame % 4 == 0 or not self.noise:
+                cols = [T["accent"], T["accent2"], T["accent3"], T["dim"], T["dim"], T["bg"]]
+                self.noise = [random.choice(cols) for _ in range((CANVAS[0] - 2 * MARGIN) // 4)]
+            for i, c in enumerate(self.noise):
+                pygame.draw.rect(s, c, (MARGIN + i * 4, MARGIN_Y, 4, 3))
         s.blit(self.big.render("psymatic arcade", False, T["accent2"]), (MARGIN, MARGIN_Y + 6))
         s.blit(f.render(title, False, T["fg"]), (MARGIN, MARGIN_Y + 22))
         pygame.draw.line(s, T["accent"], (MARGIN, RULE_Y), (CANVAS[0] - MARGIN, RULE_Y))
@@ -401,6 +430,8 @@ class App:
         T = THEME
         pygame.draw.line(s, T["dim"], (MARGIN, FOOT_Y), (CANVAS[0] - MARGIN, FOOT_Y))
         s.blit(self.font.render(text, False, T["dim"]), (MARGIN, FOOT_Y + 3))
+        if self.xmas:
+            self.xmas.snowman(s, CANVAS[0] - MARGIN - 12, FOOT_Y + 11)
         if time.monotonic() < self.toast_until:
             w = CANVAS[0] - 2 * MARGIN
             pygame.draw.rect(s, T["accent3"], (MARGIN, FOOT_Y - 46, w, 16))
@@ -421,11 +452,25 @@ class App:
         if not script.exists():
             self.toast("missing: " + game["run"])
             return
-        env = dict(os.environ, SDL_JOYSTICK_DEVICE=":".join(self.joystick_order()))
-        self.run_external([str(script)], env)
+        env = dict(os.environ)
+        if order := self.joystick_order():
+            env["SDL_JOYSTICK_DEVICE"] = ":".join(order)
+        self.run_external([str(script)], env, game["name"])
 
-    def run_external(self, argv, env=None):
+    def show_page(self, item):
+        """An HTML visualiser, fullscreen until B (web_viewer.py)."""
+        folder = Path(item["page"]).expanduser()
+        if not (folder / "index.html").exists():
+            self.toast("missing: " + item["name"])
+            return
+        self.run_external([sys.executable, str(HERE / "web_viewer.py"), str(folder),
+                           "--query", item.get("query", "")], name=item["name"])
+
+    def run_external(self, argv, env=None, name=""):
         """Hand the screen to another program (a game, the CRT TV player) and take it back."""
+        if KEEP_WINDOW and not self.windowed:
+            self.run_in_front(argv, env, name)
+            return
         pygame.display.quit()  # free the screen for it
         try:
             subprocess.run(argv, env=env)
@@ -434,6 +479,36 @@ class App:
             self.open_window()
             self.pads.drain()
             self.update_lights(force=True)
+
+    def run_in_front(self, argv, env, name):
+        """Our window stays open behind the other program: "loading" until its window takes
+        over, then the menu, ready for when it closes. Input is ignored meanwhile."""
+        self.draw_loading(name)
+        env = dict(env or os.environ)
+        env.pop(MINIMIZE_HINT, None)
+        try:
+            proc = subprocess.Popen(argv, env=env)
+        except OSError as e:
+            self.toast(f"can't start: {e.strerror}")
+            return
+        covered = False
+        while proc.poll() is None:
+            for e in pygame.event.get():
+                if e.type == pygame.WINDOWFOCUSLOST and not covered:
+                    covered = True
+                    self.draw()
+            time.sleep(0.05)
+        pygame.event.clear()
+        self.pads.drain()
+        self.update_lights(force=True)
+
+    def draw_loading(self, name):
+        s, T = self.canvas, THEME
+        self.header(s, "loading")
+        label = self.big.render(name or "loading", False, T["fg"])
+        s.blit(label, label.get_rect(center=(CANVAS[0] // 2, (RULE_Y + FOOT_Y) // 2)))
+        pygame.transform.scale(s, self.win.get_size(), self.win)
+        pygame.display.flip()
 
     def run(self):
         while True:

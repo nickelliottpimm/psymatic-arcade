@@ -1,3 +1,11 @@
+# HTML visualisers, at the top of the launcher menu (above CRT TV). `page` is a folder with
+# index.html and optionally source.txt (path of the master copy); see web_viewer.py.
+# crt=1 is the page's own "CRT stretch" option: 4:3 picture stretched to fill 16:9.
+[[visualisers]]
+name = "Christmas Village"
+page = "~/PsymaticArcade-Apps/christmas-village"
+query = "crt=1"
+
 # Games in the launcher menu, in order. `run` is relative to the repo root.
 [[games]]
 name = "Mario Kart 64"

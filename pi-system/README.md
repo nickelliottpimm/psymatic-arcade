@@ -12,6 +12,8 @@ Snapshot taken 2026-12-10.
 | `etc/NetworkManager/dispatcher.d/90-restart-rpi-connect` | Restarts the rpi-connect user service when the network comes back. Logs: `-t rpi-connect-hook`. |
 | `etc/NetworkManager/conf.d/50-wifi-powersave-off.conf` | Wi-Fi power saving off. |
 | `etc/systemd/journald.conf.d/50-persistent.conf` | Keeps logs across reboots. |
+| `home/.config/labwc/rc.xml` | Goes to `~/.config/labwc/`. Ctrl+Alt+A shortcut, and hides the mouse pointer over arcade windows. Apply with `labwc -r`. |
+| `usr/local/share/applications/psymatic-arcade.desktop` + `home/Desktop/psymatic-arcade.desktop` | Main menu entry, and the desktop icon that links to it. From `~/.local/share` the desktop asks "Execute?" each time. |
 
 Also needed, already elsewhere in the repo:
 

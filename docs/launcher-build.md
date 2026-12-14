@@ -69,14 +69,46 @@ Slot `1.3` is the wireless keyboard receiver and is skipped.
 Options: `arcade.py --windowed` (960x540, keyboard works) and
 `arcade.py --shot DIR` (saves a PNG of each screen and exits).
 
+## Keyboard, and no desktop between screens (added 2026-12-15)
+
+- **Open without a pad:** the "Psymatic Arcade" desktop icon or main menu entry, or
+  **Ctrl+Alt+A**. All send SIGUSR1 to pad-quit, which acts as if Home was held: open the
+  launcher, or close what is running. Always use `--kill-whom=main` (the launcher runs
+  inside that service).
+- **Keys:** arrows, Enter = A, Esc = B, Tab = Start (leaves player setup, even with no
+  pads), Ctrl+Q closes the launcher. CRT TV playback controls are still pad only.
+- **No desktop flash:** the launcher window stays open behind whatever it starts and shows
+  a loading screen. `PSYMATIC_KEEP_WINDOW=0` brings back the old way.
+- **Pointer:** a labwc window rule hides it for windows named `psymatic-arcade`. SDL games
+  inherit the name from the launcher; mpv and Chromium get it as a flag. A new non-SDL
+  program needs the same name.
+- Files: `pi-system/home/`, `pi-system/usr/local/share/applications/`.
+
 ## CRT TV (added 2026-12-13)
 
 Games menu -> "CRT TV" -> list of shows (sub-folders of the `CRT` folder on the NAS) ->
-A plays the show from its bookmark; right opens the episode list. Code: `launcher/crt_*.py`,
+A plays the show from its bookmark; right opens the episode list. B from an
+episode list goes up to the seasons list. Loose video files in the folder are films. Code: `launcher/crt_*.py`,
 `launcher/crt_aspect.lua`. The NAS folder is found automatically under /mnt and /media, or
 set `root` in `launcher/crt.toml` (see `crt.toml.example`). Playback is mpv driven over its
 JSON IPC socket; the pause/seek/subtitle menu is an mpv ASS overlay. Bookmarks:
 `~/.local/state/psymatic-arcade/crt.json`. Details in `docs/status.md`.
+
+## HTML visualisers (added 2026-12-14)
+
+`[[visualisers]]` entries in `launcher/games.toml` come first in the menu, then CRT TV, then
+the games. `launcher/web_viewer.py` shows the page in fullscreen Chromium (own profile) and
+closes it on B or Home. The page folder lives outside this public repo, in
+`~/PsymaticArcade-Apps/`: `index.html`, plus optional `source.txt` with the path of the master
+copy, which is copied over at each launch if it changed and is reachable. `query = "crt=1"`
+turns on Christmas Village's own 4:3-to-16:9 stretch; `crt=1&debug=1` also shows the fps.
+Log: `~/arcade-logs/web-viewer.log`.
+
+## Christmas look: `launcher/xmas.py`
+
+Snow, fairy lights, tree, snowman and red/green colours. On from 1 Dec to 6 Jan by the Pi's
+clock; `PSYMATIC_XMAS=1` or `0` forces it. Keep colours off near-white (CRT audio buzz).
+The launcher reads the date when it starts.
 
 ## Home button: `tools/pi/pad-quit.py`
 
@@ -87,7 +119,8 @@ Python standard library. It reads all pads alongside the game.
   SIGKILL after 3 s if needed, and you're back in the launcher.
 - Hold Home with **no game running**: it opens the launcher. So the arcade is
   reachable from the desktop with only a pad.
-- Matches the processes `pd.arm64`, `Spaghettify`, `Starship` and `goldeneye`.
+- Matches the processes `pd.arm64`, `Spaghettify`, `Starship`, `goldeneye`, `mpv`
+  and `web_viewer.py`.
 
 ## Pads
 
@@ -115,7 +148,7 @@ persistent logs, and Wi-Fi powersave off. See `pi-system/README.md`.
 - GoldenEye: not fully playtested. Audio lag and some rendering bugs.
 - Lylat Wars: only port 1 remapped to the N64 layout. No one-pad-per-port patch.
 - Launcher colours and font are placeholders.
-- No auto-start of the launcher at boot. It opens with Home or the desktop icons.
+- No auto-start of the launcher at boot. It opens with Home, Ctrl+Alt+A or the desktop icon.
 - The original pi-console project (`~/pi-console`) is not installed. It may be
   adapted later.
 

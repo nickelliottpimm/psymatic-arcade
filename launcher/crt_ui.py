@@ -1,11 +1,12 @@
-"""CRT TV screens for the launcher: a list of shows, then a list of episodes.
+"""CRT TV screens for the launcher: shows (and films), seasons, episodes.
 
     games menu -> "CRT TV" -> shows -> (A) plays the show where you left off
                                     -> (right) opens its episode list
     Playing runs crt_player.py. When it ends (B, Home, or end of season) you land on the
-    show's episode list with the episode you were last on already selected.
+    episode list of the season you were in, with your episode already selected. B there
+    goes up to the list of seasons (if there is more than one), and B again to the shows.
+    Each season remembers its own place.
 """
-import re
 import sys
 from pathlib import Path
 
@@ -22,17 +23,18 @@ THEME = dict(
 MARGIN, RULE_Y, FOOT_Y = 24, 52, 208   # same geometry as arcade.py
 
 
-def _ep_tag(rel):
-    """'S01E04' from a file name, or ''."""
-    m = re.search(r"S(\d+)E(\d+)", rel, re.I)
-    return f"S{int(m.group(1)):02d}E{int(m.group(2)):02d}" if m else ""
+def _place_tag(show):
+    """Short 'where you are' for the shows list: S01E04, or the time for a loose film."""
+    rel, pos = lib.get_bookmark(show)
+    num = lib.ep_number(rel) if rel else None
+    if num:
+        return f"S{num[0]:02d}E{num[1]:02d}"
+    return lib.fmt_time(pos) if rel == show and pos > 1 else ""
 
 
-def _play(app, show, root, episode=None):
-    argv = [sys.executable, str(PLAYER), "--show", show, "--root", str(root)]
-    if episode:
-        argv += ["--episode", episode]
-    app.run_external(argv)
+def _play(app, show, root, episode, pos=0.0):
+    app.run_external([sys.executable, str(PLAYER), "--show", show, "--root", str(root),
+                      "--episode", episode, "--pos", f"{pos:.1f}"])
 
 
 class Shows:
@@ -41,7 +43,7 @@ class Shows:
     def __init__(self, app):
         self.app = app
         self.sel = self.top = 0
-        self.root, self.names, self.error = None, [], ""
+        self.root, self.names, self.tags, self.error = None, [], {}, ""
 
     def enter(self):
         self.root, self.names, self.error = lib.find_root(), [], ""
@@ -54,6 +56,7 @@ class Shows:
                 self.error = "can't read the NAS"
             if not self.error and not self.names:
                 self.error = "no shows in the CRT folder"
+        self.tags = {n: _place_tag(n) for n in self.names}
         self.sel = min(self.sel, max(len(self.names) - 1, 0))
         self.app.screen = self
 
@@ -72,13 +75,16 @@ class Shows:
         elif act in ("a", "start"):
             show = self.names[self.sel]
             try:
-                ok = bool(lib.load_show(self.root, show))
+                seasons = lib.load_show(self.root, show)
             except OSError:
-                ok = False
-            if not ok:
-                self.app.toast("can't read " + show)
+                seasons = []
+            if not seasons:
+                self.app.toast("can't read " + lib.show_label(show))
                 return
-            _play(self.app, show, self.root)
+            place = lib.resolve_bookmark(seasons, show)
+            if place:
+                si, ei, pos = place
+                _play(self.app, show, self.root, seasons[si].episodes[ei].rel, pos)
             self.app.crt_eps.enter(show)
 
     def draw(self, s):
@@ -98,9 +104,9 @@ class Shows:
             on = i == self.sel
             if on:
                 pygame.draw.rect(s, T["accent"], (MARGIN, y - 2, 320 - 2 * MARGIN, 18))
-            tag = _ep_tag(lib.get_bookmark(name)[0] or "")
+            tag = self.tags.get(name, "")
             tag_w = f.size(tag)[0] + 8 if tag else 0
-            label = app.big.render(self._fit_big(name, 320 - 2 * MARGIN - 12 - tag_w), False,
+            label = app.big.render(self._fit_big(lib.show_label(name), 320 - 2 * MARGIN - 12 - tag_w), False,
                                    T["hi_text"] if on else T["fg"])
             s.blit(label, (MARGIN + 6, y))
             if tag:
@@ -119,104 +125,132 @@ class Shows:
         return text + ".."
 
 
+class Seasons:
+    """Pick a season. Uses the show that Episodes has loaded."""
+    ROWS = 7
+
+    def __init__(self, app):
+        self.app = app
+        self.sel = self.top = 0
+        self.tags, self.here = [], None
+
+    def enter(self, sel):
+        eps = self.app.crt_eps
+        place = lib.resolve_bookmark(eps.seasons, eps.show)
+        self.here = place[0] if place and lib.get_bookmark(eps.show)[0] else None
+        self.tags = []
+        for si, season in enumerate(eps.seasons):
+            at, n = lib.season_place(eps.seasons, eps.show, si), len(season.episodes)
+            self.tags.append(f"{at[0] + 1}/{n}" if at else str(n))
+        self.sel, self.top = sel, 0
+        self.app.screen = self
+
+    def handle(self, slot, act):
+        eps, n = self.app.crt_eps, len(self.app.crt_eps.seasons)
+        if act == "b":
+            self.app.crt_shows.enter()
+        elif act == "up":
+            self.sel = (self.sel - 1) % n
+        elif act == "down":
+            self.sel = (self.sel + 1) % n
+        elif act in ("a", "start", "right", "z"):
+            eps.enter(eps.show, self.sel)
+
+    def draw(self, s):
+        app, T, f = self.app, THEME, self.app.font
+        eps, w = app.crt_eps, 320 - 2 * MARGIN
+        app.header(s, app.fit(lib.show_label(eps.show), w))
+        self.top = min(max(self.top, self.sel - self.ROWS + 1), self.sel)
+        for i in range(self.top, min(self.top + self.ROWS, len(eps.seasons))):
+            y, on, here = RULE_Y + 8 + (i - self.top) * 20, i == self.sel, i == self.here
+            if on:
+                pygame.draw.rect(s, T["accent"], (MARGIN, y - 2, w, 18))
+            tag = self.tags[i]
+            name = ("> " if here else "  ") + (eps.seasons[i].name or "main")
+            col = T["hi_text"] if on else (T["accent2"] if here else T["fg"])
+            s.blit(app.big.render(app.crt_shows._fit_big(name, w - 16 - f.size(tag)[0]), False, col),
+                   (MARGIN + 4, y))
+            s.blit(f.render(tag, False, T["hi_text"] if on else T["dim"]),
+                   (320 - MARGIN - 4 - f.size(tag)[0], y + 2))
+        app.footer(s, "a open season  b shows")
+
+
 class Episodes:
-    ROWS = 8
+    """One season's episodes. `seasons` holds the whole show."""
+    ROWS = 9
     ROW_H = 16
 
     def __init__(self, app):
         self.app = app
-        self.show, self.seasons, self.rows = "", [], []
+        self.show, self.seasons, self.si = "", [], 0
         self.sel = self.top = 0
-        self.mark = None   # (rel, seconds) of the bookmark
+        self.mark = None   # (episode index, seconds) last watched in this season
 
     @property
     def title(self):
         return self.show
 
-    def enter(self, show):
+    def enter(self, show, si=None):
+        """Open season `si`, or the season the bookmark is in."""
         app = self.app
-        root = app.crt_shows.root
         try:
-            seasons = lib.load_show(root, show)
+            seasons = lib.load_show(app.crt_shows.root, show)
         except OSError:
             seasons = []
-        if not seasons:
-            app.toast("can't read " + show)
+        if not seasons or (si is not None and si >= len(seasons)):
+            app.toast("can't read " + lib.show_label(show))
             app.crt_shows.enter()
             return
         self.show, self.seasons = show, seasons
-        self.mark = lib.get_bookmark(show)
-        self.rows = []
-        for si, season in enumerate(seasons):
-            if len(seasons) > 1 or season.name:
-                self.rows.append(("hdr", season.name or "episodes"))
-            self.rows += [("ep", si, ei) for ei in range(len(season.episodes))]
-        want = lib.resolve_bookmark(seasons, show)[:2]
-        self.sel = next((i for i, r in enumerate(self.rows) if r[0] == "ep" and r[1:] == want), 0)
-        if self.rows[self.sel][0] == "hdr":
-            self.sel = 1
-        self.top = 0
+        if si is None:
+            place = lib.resolve_bookmark(seasons, show)
+            if not place:
+                app.toast("last episode not found, pick one", 6)
+                if len(seasons) > 1:
+                    app.crt_seasons.enter(0)
+                    return
+            si = place[0] if place else 0
+        self.si = si
+        self.mark = lib.season_place(seasons, show, si)
+        self.sel, self.top = self.mark[0] if self.mark else 0, 0
         app.screen = self
 
-    def _ep(self, row):
-        return self.seasons[row[1]].episodes[row[2]]
-
-    def _move(self, step):
-        i = self.sel
-        for _ in range(len(self.rows)):
-            i = (i + step) % len(self.rows)
-            if self.rows[i][0] == "ep":
-                self.sel = i
-                return
-
     def handle(self, slot, act):
-        app = self.app
+        app, eps = self.app, self.seasons[self.si].episodes
         if act == "b":
-            app.crt_shows.enter()
+            if len(self.seasons) > 1:
+                app.crt_seasons.enter(self.si)
+            else:
+                app.crt_shows.enter()
         elif act == "up":
-            self._move(-1)
+            self.sel = (self.sel - 1) % len(eps)
         elif act == "down":
-            self._move(1)
+            self.sel = (self.sel + 1) % len(eps)
         elif act in ("left", "right"):   # page up / down, no wrap
-            step = 1 if act == "right" else -1
-            for _ in range(self.ROWS - 1):
-                j = self.sel + step
-                while 0 <= j < len(self.rows) and self.rows[j][0] == "hdr":
-                    j += step
-                if not 0 <= j < len(self.rows):
-                    break
-                self.sel = j
+            step = (self.ROWS - 1) * (1 if act == "right" else -1)
+            self.sel = max(0, min(len(eps) - 1, self.sel + step))
         elif act in ("a", "start", "z"):
-            ep = self._ep(self.rows[self.sel])
-            resume = act != "z" and self.mark and self.mark[0] == ep.rel
-            _play(app, self.show, app.crt_shows.root, None if resume else ep.rel)
+            resume = act != "z" and self.mark and self.mark[0] == self.sel
+            _play(app, self.show, app.crt_shows.root, eps[self.sel].rel, self.mark[1] if resume else 0.0)
             self.enter(self.show)
 
     def draw(self, s):
         app, T, f = self.app, THEME, self.app.font
-        app.header(s, app.fit(self.show, 320 - 2 * MARGIN))
-        first = self.sel - 1 if self.sel and self.rows[self.sel - 1][0] == "hdr" else self.sel  # keep its season title in view
-        if first < self.top:
-            self.top = first
-        if self.sel >= self.top + self.ROWS:
-            self.top = self.sel - self.ROWS + 1
-        for n, i in enumerate(range(self.top, min(self.top + self.ROWS, len(self.rows)))):
-            row = self.rows[i]
-            y = RULE_Y + 6 + n * self.ROW_H
-            w = 320 - 2 * MARGIN
-            if row[0] == "hdr":
-                s.blit(f.render(app.fit(row[1].lower(), w), False, T["accent3"]), (MARGIN, y))
-                continue
-            ep, on = self._ep(row), i == self.sel
+        w, season = 320 - 2 * MARGIN, self.seasons[self.si]
+        tail = f" / {season.name}" if season.name else ""
+        app.header(s, app.fit(app.fit(lib.show_label(self.show), w - f.size(tail)[0]) + tail, w))
+        self.top = min(max(self.top, self.sel - self.ROWS + 1), self.sel)
+        for i in range(self.top, min(self.top + self.ROWS, len(season.episodes))):
+            y, on = RULE_Y + 6 + (i - self.top) * self.ROW_H, i == self.sel
             if on:
                 pygame.draw.rect(s, T["accent"], (MARGIN, y - 2, w, self.ROW_H))
-            here = self.mark and self.mark[0] == ep.rel
+            here = self.mark and self.mark[0] == i
             right = lib.fmt_time(self.mark[1]) if here and self.mark[1] > 1 else ""
-            left = ("> " if here else "  ") + ep.title
+            left = ("> " if here else "  ") + season.episodes[i].title
             maxw = w - 8 - (f.size(right)[0] + 8 if right else 0)
             col = T["hi_text"] if on else (T["accent2"] if here else T["fg"])
             s.blit(f.render(app.fit(left, maxw), False, col), (MARGIN + 4, y))
             if right:
                 s.blit(f.render(right, False, T["hi_text"] if on else T["dim"]),
                        (320 - MARGIN - 4 - f.size(right)[0], y))
-        app.footer(s, "a play  z from start  b back")
+        app.footer(s, "a play  z from start  b " + ("seasons" if len(self.seasons) > 1 else "back"))

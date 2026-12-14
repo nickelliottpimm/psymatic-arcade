@@ -10,6 +10,8 @@ Pads (any pad):
     A                open the menu (play/pause, seek, episode, subtitles)
     B                close the menu; with no menu open, stop and go back to the episode list
     d-pad / stick    left/right = back 10 s / forward 10 s (menu closed)
+                     up/down = volume up / down 5% (menu closed; hold to keep going)
+    C-left/C-right   back 15 s / forward 15 s (menu closed)
     Home (hold 2 s)  pad-quit.py kills mpv; the bookmark is already saved
 In the menu: up/down choose a row, left/right change it, A does the row's main action.
 
@@ -44,6 +46,8 @@ SAVE_EVERY = 5.0       # seconds between bookmark saves while playing
 REWIND_ON_RESUME = 5.0 # back up a little when resuming so you catch the line you left on
 SEEK_SMALL = 10        # d-pad left/right with the menu closed
 SEEK_BIG = 30          # seek row in the menu
+SEEK_C = 15            # yellow C-left / C-right with the menu closed
+VOLUME_STEP = 5        # d-pad up/down with the menu closed, percent
 MENU_TIMEOUT = 8.0     # menu closes itself after this long with no button
 TOAST_SECS = 3.0
 
@@ -52,7 +56,8 @@ TOAST_SECS = 3.0
 MPV_ARGS = [
     "--fullscreen", "--force-window=immediate", "--keepaspect=no",   # keepaspect=no: fill the 16:9 frame
     "--no-osc", "--no-input-default-bindings", "--no-input-terminal", "--input-cursor=no",
-    "--cursor-autohide=always", "--really-quiet", "--no-resume-playback",
+    "--cursor-autohide=always", "--quiet", "--no-resume-playback",   # --quiet: log messages, no status line
+    "--wayland-app-id=psymatic-arcade",   # the labwc rule that hides the mouse pointer matches this
     "--idle=no", "--keep-open=no", "--prefetch-playlist=yes",
     "--hwdec=auto-safe", "--audio-channels=stereo",
     "--alang=eng,en", "--slang=eng,en", "--sub-auto=fuzzy",           # English subs when the file has them
@@ -70,7 +75,8 @@ THEME = dict(bg="1C090C", fg="FFDCE2", dim="A06874", accent="C846FF", accent2="F
 # --- pads (same evdev reading as launcher/arcade.py) -------------------------------------
 PAD_GLOB = "/dev/input/by-path/*-usb-0:*-event-joystick"
 SKIP_SLOTS = {"1.3"}  # wireless keyboard receiver
-BTN = {306: "a", 305: "b", 313: "start", 312: "select", 316: "home", 308: "l", 309: "r", 310: "z"}
+BTN = {306: "a", 305: "b", 313: "start", 312: "select", 316: "home", 308: "l", 309: "r", 310: "z",
+       304: "c_left", 314: "c_right"}  # C buttons: see -rightx:b0 / +rightx:b10 in tools/pi/gamecontrollerdb.txt
 FMT = "llHHi"
 SZ = struct.calcsize(FMT)
 
@@ -202,7 +208,8 @@ class Player:
         self.pos = None          # seconds into the current episode (None until known)
         self.duration = None
         self.paused = False
-        self.season_done = False
+        self.volume = 100        # mpv starts at 100%; d-pad up/down changes it
+        self.season_done = self.season_saved = False
         self.quitting = False
         # menu
         self.menu_open = False
@@ -258,8 +265,9 @@ class Player:
     # --- bookmark
     def save_bookmark(self):
         if self.season_done:
-            si, ei = lib.after_season(self.seasons, self.si)
-            lib.set_bookmark(self.show, self.seasons[si].episodes[ei].rel, 0)
+            if not self.season_saved:    # once only: this is called again on the way out
+                self.season_saved = True
+                lib.finish_season(self.seasons, self.show, self.si)
         elif self.pos is not None:
             lib.set_bookmark(self.show, self.eps[self.idx].rel, self.pos)
 
@@ -322,7 +330,7 @@ class Player:
         ev = [ass_box(x0, y0, w, h, T["bg"], border=T["accent"], alpha="08")]
         ep = self.eps[self.idx]
         t = lib.fmt_time(self.pos or 0) + (" / " + lib.fmt_time(self.duration) if self.duration else "")
-        ev.append(ass_text(x0 + 30, y0 + 22, ep.title, 30, T["accent2"]))
+        ev.append(ass_text(x0 + 30, y0 + 22, ep.title if len(ep.title) <= 38 else ep.title[:36] + "..", 30, T["accent2"]))
         ev.append(ass_text(x0 + 30, y0 + 64, f"{t}   ep {self.idx + 1}/{len(self.eps)}", 26, T["dim"]))
         sub_txt = "off"
         for tid, label in self.subs:
@@ -374,6 +382,12 @@ class Player:
     def seek(self, secs):
         self.cmd("seek", secs, "relative")
 
+    def change_volume(self, step):
+        """Volume 0-100 in steps; mpv keeps it for the rest of the season."""
+        self.volume = max(0, min(100, self.volume + step))
+        self.cmd("set_property", "volume", self.volume)
+        self.toast(f"Volume {self.volume}%")
+
     def on_action(self, act):
         now = time.monotonic()
         if self.menu_open:
@@ -407,6 +421,10 @@ class Player:
             self.cmd("cycle", "pause")
         elif act in ("left", "right"):
             self.seek(-SEEK_SMALL if act == "left" else SEEK_SMALL)
+        elif act in ("c_left", "c_right"):
+            self.seek(-SEEK_C if act == "c_left" else SEEK_C)
+        elif act in ("up", "down"):
+            self.change_volume(VOLUME_STEP if act == "up" else -VOLUME_STEP)
 
     # --- main loop
     def run(self):
@@ -476,7 +494,10 @@ def main():
     root = Path(args.root) if args.root else lib.find_root()
     if not root or not root.is_dir():
         sys.exit("CRT folder not found (is the NAS mounted? set root in launcher/crt.toml)")
-    seasons = lib.load_show(root, args.show)
+    try:
+        seasons = lib.load_show(root, args.show)
+    except OSError as e:
+        sys.exit(f"can't read {root / args.show}: {e}")
     if not seasons:
         sys.exit(f"no video files in {root / args.show}")
     if args.episode:
@@ -485,7 +506,10 @@ def main():
             sys.exit(f"episode not found: {args.episode}")
         si, ei, pos = hit[0], hit[1], args.pos
     else:
-        si, ei, pos = lib.resolve_bookmark(seasons, args.show)
+        place = lib.resolve_bookmark(seasons, args.show)
+        if not place:    # don't guess: playing anything would overwrite the bookmark
+            sys.exit(f"bookmarked episode not found: {lib.get_bookmark(args.show)[0]}")
+        si, ei, pos = place
     src = FifoInput(args.keys_fifo) if args.keys_fifo else PadInput()
     extra = os.environ.get("CRT_MPV_EXTRA", "").split()   # test hook, e.g. --vo=null --ao=null
     sys.exit(Player(args.show, seasons, si, ei, pos, src, extra).run())

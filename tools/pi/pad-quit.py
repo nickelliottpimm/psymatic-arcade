@@ -3,6 +3,11 @@
 With no game running, holding Home opens the launcher (launcher/arcade.py)
 instead, so the arcade can be reached from the desktop with only a pad.
 
+SIGUSR1 does the same as holding Home, for keyboard users: Ctrl+Alt+A (labwc rc.xml)
+and the Psymatic Arcade desktop icon send it. Use --kill-whom=main, because the
+launcher runs inside this service and would be killed by the signal:
+    systemctl --user kill --kill-whom=main -s USR1 pad-quit.service
+
 Runs in the background (systemd user service pad-quit.service). Reads the pads'
 /dev/input event devices directly, alongside the game, so it still works when a
 game has frozen. Home is BTN_MODE (316) on our 0e6f:1113 clone pads, and no game
@@ -57,7 +62,9 @@ def running_games():
         r = subprocess.run(["pgrep", "-x", "-u", str(os.getuid()), name],
                            capture_output=True, text=True)
         pids += [int(x) for x in r.stdout.split()]
-    return pids
+    r = subprocess.run(["pgrep", "-f", "-u", str(os.getuid()), r"^\S*python3?\S* \S*launcher/web_viewer\.py"],
+                       capture_output=True, text=True)   # it closes its own browser on SIGTERM
+    return pids + [int(x) for x in r.stdout.split()]
 
 
 def desktop_env():
@@ -73,13 +80,13 @@ def desktop_env():
     return env
 
 
-def open_launcher(slot):
+def open_launcher(who):
     r = subprocess.run(["pgrep", "-f", "-u", str(os.getuid()), r"^\S*python3?\S* \S*launcher/arcade\.py"],
                        capture_output=True)
     if r.returncode == 0:
-        log(f"Home held on slot {slot}: launcher already open")
+        log(f"{who}: launcher already open")
         return
-    log(f"Home held on slot {slot}: opening launcher")
+    log(f"{who}: opening launcher")
     os.makedirs(os.path.dirname(LAUNCHER_LOG), exist_ok=True)
     with open(LAUNCHER_LOG, "a") as out:
         subprocess.Popen([sys.executable, LAUNCHER], env=desktop_env(), cwd=REPO,
@@ -87,12 +94,12 @@ def open_launcher(slot):
                          start_new_session=True)
 
 
-def quit_games(slot):
+def quit_games(who):
     pids = running_games()
     if not pids:
-        open_launcher(slot)
+        open_launcher(who)
         return
-    log(f"Home held on slot {slot}: closing {pids}")
+    log(f"{who}: closing {pids}")
     for pid in pids:
         try:
             os.kill(pid, signal.SIGTERM)
@@ -113,7 +120,12 @@ def main():
     devs = {}       # fd -> (path, slot)
     held = {}       # slot -> time Home went down
     next_scan = 0
+    asked = []      # SIGUSR1 received
+    signal.signal(signal.SIGUSR1, lambda *_: asked.append(1))
     while True:
+        if asked:
+            asked.clear()
+            quit_games("keyboard or icon")
         now = time.time()
         if now >= next_scan:
             scan(devs)
@@ -136,7 +148,7 @@ def main():
         for slot, t in list(held.items()):
             if time.time() - t >= HOLD_SECONDS:
                 held.pop(slot)
-                quit_games(slot)
+                quit_games(f"Home held on slot {slot}")
 
 
 if __name__ == "__main__":

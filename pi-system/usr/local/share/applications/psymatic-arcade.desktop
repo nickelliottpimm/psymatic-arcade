@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Psymatic Arcade
+Comment=Open the arcade menu (or press Ctrl+Alt+A)
+Exec=systemctl --user kill --kill-whom=main -s USR1 pad-quit.service
+Icon=applications-games
+Terminal=false
+Categories=Game;

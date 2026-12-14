@@ -2,6 +2,15 @@
 
 Last updated: 2026-11-21 (Pi session: Perfect Dark runs on the Pi 4; earlier sessions below)
 
+## Keyboard launch and seamless switching (2026-12-15)
+
+Desktop icon and Ctrl+Alt+A open the arcade or close what is running; Tab leaves player
+setup with no pads. The launcher stays open behind games, and the pointer is hidden.
+Tested on the Pi's screen with a virtual keyboard and mouse: all 6 menu items open and
+close with no desktop or pointer showing. Not tested: Home on a real pad after the
+change, gameplay/FPS with the launcher behind, playing the games by keyboard. Details in
+`docs/launcher-build.md`.
+
 ## CRT TV channel (2026-12-13)
 
 New "CRT TV" entry in the launcher menu: pick a show, it plays the season back to back
@@ -37,6 +46,22 @@ Sex and the City S01 (1080p 10-bit HEVC) showed a blue screen: the Pi 4's HEVC d
 OSD, and software decode drops ~2/3 of frames. Files were converted to 720p H.264 and play fine.
 Subtitles changed from white to grey #B4B4B4 (soft border): pure white made the CRT's audio
 crackle. The A-menu's near-white colours (THEME) may do the same; not changed yet.
+Pad controls added (menu closed): d-pad up/down = volume +-5% (0-100, kept for the season,
+not between launches), C-left/C-right (codes 304/314) = -+15 s. Not yet tried on a real pad.
+
+**Seasons, safer bookmarks, films (2026-12-14):** Family Guy jumped from S08 to S01E01 after
+earlier seasons were added: the bookmarked path no longer matched, and the old code then
+started at episode 1 and overwrote the bookmark. Now:
+- B in the player -> episode list of the current season -> B -> list of seasons -> B -> shows.
+  Each season keeps its own place (`seasons` in crt.json), also when another season is played.
+- If a folder or file was renamed, the bookmark is matched by file name, then by season and
+  episode number. If still not found, nothing plays: the viewer picks from the seasons list.
+- An unreadable season folder is an error, not a silently shorter show.
+- When a season ends, the next one resumes at its own place if it was already started.
+- Films: loose video files in the CRT folder are listed, and a film in its own folder works.
+  Extras folders (Featurettes etc.) are listed last and never play next.
+Tested with a fake library and real mpv (no video/audio output), and the real NAS listing;
+not yet on the TV with a pad. Files wider than 4:3 lose their sides, films included.
 
 ## Mario Kart 64 fixes (2026-12-13)
 
